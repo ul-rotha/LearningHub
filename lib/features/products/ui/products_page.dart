@@ -5,14 +5,13 @@ import '../../../core/layout/app_breakpoints.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/pos_theme.dart';
 import '../../../core/utils/debouncer.dart';
+import '../../../core/widgets/add_button.dart';
 import '../../../core/widgets/error_view.dart';
-import '../../pos/data/sample_products.dart';
+import '../../../core/widgets/skeleton_box.dart';
 import '../../pos/models/product.dart';
 import '../logic/product_providers.dart';
-import '../models/product_page.dart';
 import 'widgets/product_delete_dialog.dart';
 import 'widgets/product_form_dialog.dart';
-import 'widgets/product_list_skeleton.dart';
 
 /// Pure UI screen for managing products (Create, Read, Update, Delete).
 ///
@@ -67,14 +66,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
     }
   }
 
-  void _loadMore() {
-    if (_isLoadingMore) return;
-    final page = ref.read(productPagedListProvider).value;
-    if (page == null || page.isLoadingMore || !page.hasMore) return;
-    _isLoadingMore = true;
-    ref.read(productPagedListProvider.notifier).loadMore().whenComplete(() => _isLoadingMore = false);
-  }
-
   Future<void> _openCreateDialog() async {
     await showProductFormDialog(context);
   }
@@ -99,7 +90,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
   @override
   Widget build(BuildContext context) {
     final productsAsync = ref.watch(productPagedListProvider);
-    final selectedCategory = ref.watch(productCategoryFilterProvider);
+    final isLoadingMore = ref.watch(productPagedListProvider.select((a) => a.value?.isLoadingMore ?? false));
     final isWide = MediaQuery.sizeOf(context).width >= AppBreakpoints.posSplitView;
 
     return Padding(
@@ -152,10 +143,12 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
               const SizedBox(width: 8),
               IconButton(
                 tooltip: 'Refresh products',
-                onPressed: productsAsync.isLoading ? null : () {
-                    ref.read(productListProvider.notifier).refresh();
-                    ref.read(productPagedListProvider.notifier).refresh();
-                  },
+                onPressed: productsAsync.isLoading
+                    ? null
+                    : () {
+                        ref.read(productListProvider.notifier).refresh();
+                        ref.read(productPagedListProvider.notifier).refresh();
+                      },
                 style: IconButton.styleFrom(
                   backgroundColor: Colors.white,
                   side: const BorderSide(color: PosTheme.line),
@@ -166,54 +159,16 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                     : const Icon(Icons.refresh_rounded, color: PosTheme.ink),
               ),
               const SizedBox(width: 8),
-              FilledButton.icon(
-                onPressed: _openCreateDialog,
-                style: FilledButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.primary,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-                icon: const Icon(Icons.add_rounded, size: 19),
-                label: Text(isWide ? context.tr.addProduct : context.tr.addShort),
-              ),
+              AddButton(onPressed: _openCreateDialog, label: 'Add', icon: Icons.add_rounded),
             ],
           ),
           const SizedBox(height: 12),
-          // Category filter chips
-          SizedBox(
-            height: 36,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: kProductCategories.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                final category = kProductCategories[index];
-                final isSelected = category == selectedCategory;
-                return ChoiceChip(
-                  label: Text(category == kAllCategory ? context.tr.allCategory : category),
-                  selected: isSelected,
-                  showCheckmark: false,
-                  onSelected: (_) => ref.read(productCategoryFilterProvider.notifier).select(category),
-                  labelStyle: TextStyle(
-                    color: isSelected ? Colors.white : PosTheme.ink,
-                    fontSize: 13,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                  ),
-                  selectedColor: Theme.of(context).colorScheme.primary,
-                  backgroundColor: Colors.white,
-                  side: BorderSide(color: isSelected ? Theme.of(context).colorScheme.primary : PosTheme.line),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 14),
           // Product list / table with real-world async states
           Expanded(
             child: productsAsync.when(
               skipLoadingOnRefresh: false,
               skipLoadingOnReload: false,
-              loading: () => ProductListSkeleton(isWide: isWide),
+              loading: () => const LineListSkeleton(),
               error: (error, _) => ErrorView(
                 title: context.tr.failedToLoadProducts,
                 message: error.toString(),
@@ -228,25 +183,34 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Expanded(
-                            child: isWide
-                                ? _ProductsTableView(
-                                    products: page.items,
-                                    deletingProductId: _deletingProductId,
-                                    scrollController: _scrollController,
-                                    onScrollNotification: _onScrollNotification,
-                                    onEdit: _openEditDialog,
-                                    onDelete: _confirmDelete,
-                                  )
-                                : _ProductsCardListView(
-                                    products: page.items,
-                                    deletingProductId: _deletingProductId,
-                                    scrollController: _scrollController,
-                                    onScrollNotification: _onScrollNotification,
-                                    onEdit: _openEditDialog,
-                                    onDelete: _confirmDelete,
-                                  ),
+                            child: Stack(
+                              children: [
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Expanded(
+                                      child: isWide
+                                          ? _ProductsTableView(
+                                              deletingProductId: _deletingProductId,
+                                              scrollController: _scrollController,
+                                              onScrollNotification: _onScrollNotification,
+                                              onEdit: _openEditDialog,
+                                              onDelete: _confirmDelete,
+                                            )
+                                          : _ProductsCardListView(
+                                              deletingProductId: _deletingProductId,
+                                              scrollController: _scrollController,
+                                              onScrollNotification: _onScrollNotification,
+                                              onEdit: _openEditDialog,
+                                              onDelete: _confirmDelete,
+                                            ),
+                                    ),
+                                  ],
+                                ),
+                                if (isLoadingMore) IgnorePointer(child: const Center(child: CircularProgressIndicator())),
+                              ],
+                            ),
                           ),
-                          _PaginationFooter(page: page, onLoadMore: _loadMore),
                         ],
                       );
               },
@@ -258,9 +222,8 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
   }
 }
 
-class _ProductsTableView extends StatelessWidget {
+class _ProductsTableView extends ConsumerWidget {
   const _ProductsTableView({
-    required this.products,
     required this.deletingProductId,
     required this.scrollController,
     required this.onScrollNotification,
@@ -268,7 +231,6 @@ class _ProductsTableView extends StatelessWidget {
     required this.onDelete,
   });
 
-  final List<Product> products;
   final String? deletingProductId;
   final ScrollController scrollController;
   final NotificationListenerCallback<ScrollNotification> onScrollNotification;
@@ -276,7 +238,8 @@ class _ProductsTableView extends StatelessWidget {
   final ValueChanged<Product> onDelete;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final products = ref.watch(productPagedListProvider.select((p) => p.value?.items ?? const <Product>[]));
     return NotificationListener<ScrollNotification>(
       onNotification: onScrollNotification,
       child: Container(
@@ -355,9 +318,8 @@ class _ProductsTableView extends StatelessWidget {
   }
 }
 
-class _ProductsCardListView extends StatelessWidget {
+class _ProductsCardListView extends ConsumerWidget {
   const _ProductsCardListView({
-    required this.products,
     required this.deletingProductId,
     required this.scrollController,
     required this.onScrollNotification,
@@ -365,7 +327,6 @@ class _ProductsCardListView extends StatelessWidget {
     required this.onDelete,
   });
 
-  final List<Product> products;
   final String? deletingProductId;
   final ScrollController scrollController;
   final NotificationListenerCallback<ScrollNotification> onScrollNotification;
@@ -373,7 +334,8 @@ class _ProductsCardListView extends StatelessWidget {
   final ValueChanged<Product> onDelete;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final products = ref.watch(productPagedListProvider.select((p) => p.value?.items ?? const <Product>[]));
     return NotificationListener<ScrollNotification>(
       onNotification: onScrollNotification,
       child: ListView.separated(
@@ -435,59 +397,6 @@ class _ProductsCardListView extends StatelessWidget {
             ),
           );
         },
-      ),
-    );
-  }
-}
-
-class _PaginationFooter extends StatelessWidget {
-  const _PaginationFooter({required this.page, required this.onLoadMore});
-
-  final ProductPage page;
-  final VoidCallback onLoadMore;
-
-  @override
-  Widget build(BuildContext context) {
-    if (page.isLoadingMore) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Theme.of(context).colorScheme.primary)),
-            const SizedBox(width: 8),
-            Text(context.tr.loadingMore, style: const TextStyle(color: PosTheme.muted, fontSize: 12)),
-          ],
-        ),
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            page.hasMore ? context.tr.showingProducts(page.items.length, page.total) : context.tr.allProductsLoaded(page.total),
-            style: const TextStyle(color: PosTheme.muted, fontSize: 12),
-          ),
-          if (page.hasMore) ...[
-            const SizedBox(width: 12),
-            if (page.loadMoreError != null) ...[
-              Text(context.tr.failedToLoadMore, style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 12)),
-              const SizedBox(width: 8),
-            ],
-            OutlinedButton(
-              onPressed: onLoadMore,
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                side: const BorderSide(color: PosTheme.line),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
-              ),
-              child: Text(context.tr.loadMore),
-            ),
-          ],
-        ],
       ),
     );
   }

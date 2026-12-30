@@ -12,6 +12,7 @@ cart, payment checkout, and Riverpod-powered product CRUD.
 - Name form/input models with the `Mod` suffix (for example, `ProductMod`).
 - Do **not** use abstract repository classes — keep CRUD logic simple and direct inside `@riverpod` notifiers.
 - Do not test the application after changing code.
+- Do not run git commands (commit, push, branch, etc.) unless explicitly requested by the user.
 
 ## Run
 

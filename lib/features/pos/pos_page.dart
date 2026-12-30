@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/layout/app_breakpoints.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/widgets/error_view.dart';
+import '../../../core/widgets/skeleton_box.dart';
 import '../products/logic/product_providers.dart';
-import '../products/ui/widgets/product_list_skeleton.dart';
 import 'models/product.dart';
 import 'providers/pos_providers.dart';
 import 'widgets/cart_panel.dart';
@@ -80,7 +80,7 @@ class PosPage extends ConsumerWidget {
         if (productsAsync.isLoading) {
           return Padding(
             padding: const EdgeInsets.all(16),
-            child: ProductListSkeleton(isWide: isSplitView),
+            child: const LineListSkeleton(),
           );
         }
 

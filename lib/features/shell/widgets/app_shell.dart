@@ -31,8 +31,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     if (widget.selected == destination) return;
 
     // Trigger a fresh fake API fetch & skeleton loading when switching pages.
-    if (destination == AppDestination.pos ||
-        destination == AppDestination.inventory) {
+    if (destination == AppDestination.pos || destination == AppDestination.inventory) {
       ref.invalidate(productListProvider);
     }
 
@@ -44,11 +43,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final screenType = AppBreakpoints.of(context);
 
     if (screenType == DeviceScreenType.mobile) {
-      return _MobileShell(
-        selected: widget.selected,
-        onSelect: _onSelectDestination,
-        body: widget.child,
-      );
+      return _MobileShell(selected: widget.selected, onSelect: _onSelectDestination, body: widget.child);
     }
 
     final defaultExpanded = screenType == DeviceScreenType.desktop;
@@ -84,26 +79,18 @@ class _AppShellState extends ConsumerState<AppShell> {
                           padding: EdgeInsets.only(top: topPadding, left: 12),
                           decoration: const BoxDecoration(
                             color: Colors.white,
-                            border: Border(
-                              bottom: BorderSide(color: PosTheme.line),
-                            ),
+                            border: Border(bottom: BorderSide(color: PosTheme.line)),
                           ),
                           child: IconButton(
                             tooltip: context.tr.expandSidebar,
                             onPressed: () {
                               setState(() => _sidebarExpandedOverride = true);
                             },
-                            icon: const Icon(
-                              Icons.menu_rounded,
-                              color: PosTheme.ink,
-                            ),
+                            icon: const Icon(Icons.menu_rounded, color: PosTheme.ink),
                           ),
                         ),
                       Expanded(
-                        child: AdminTopBar(
-                          title: widget.selected.localizedLabel(context.tr),
-                          showScan: widget.selected == AppDestination.pos,
-                        ),
+                        child: AdminTopBar(title: widget.selected.localizedLabel(context.tr), showScan: widget.selected == AppDestination.pos),
                       ),
                     ],
                   ),
@@ -119,11 +106,7 @@ class _AppShellState extends ConsumerState<AppShell> {
 }
 
 class _MobileShell extends StatelessWidget {
-  const _MobileShell({
-    required this.selected,
-    required this.onSelect,
-    required this.body,
-  });
+  const _MobileShell({required this.selected, required this.onSelect, required this.body});
 
   final AppDestination selected;
   final ValueChanged<AppDestination> onSelect;
@@ -144,11 +127,7 @@ class _MobileShell extends StatelessWidget {
         ),
         title: Text(
           selected.localizedLabel(context.tr),
-          style: const TextStyle(
-            color: PosTheme.ink,
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-          ),
+          style: const TextStyle(color: PosTheme.ink, fontSize: 17, fontWeight: FontWeight.w700),
         ),
         actions: [
           if (selected == AppDestination.pos)
@@ -157,12 +136,9 @@ class _MobileShell extends StatelessWidget {
               child: AdminHeaderIcon(
                 icon: Icons.qr_code_scanner_rounded,
                 onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Barcode scanning is unavailable.'),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(const SnackBar(content: Text('Barcode scanning is unavailable.'), behavior: SnackBarBehavior.floating));
                 },
               ),
             ),
@@ -180,25 +156,13 @@ class _MobileShell extends StatelessWidget {
                     Container(
                       width: 36,
                       height: 36,
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primary,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(
-                        Icons.storefront_rounded,
-                        color: Colors.white,
-                        size: 20,
-                      ),
+                      decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary, borderRadius: BorderRadius.circular(10)),
+                      child: const Icon(Icons.storefront_rounded, color: Colors.white, size: 20),
                     ),
                     const SizedBox(width: 12),
                     const Text(
                       'ANGKORA',
-                      style: TextStyle(
-                        color: PosTheme.ink,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.6,
-                      ),
+                      style: TextStyle(color: PosTheme.ink, fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: 0.6),
                     ),
                   ],
                 ),
@@ -210,26 +174,14 @@ class _MobileShell extends StatelessWidget {
                   children: [
                     for (final destination in AppDestination.values)
                       ListTile(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         selected: selected == destination,
-                        selectedTileColor: Theme.of(
-                          context,
-                        ).colorScheme.primary.withValues(alpha: 0.1),
+                        selectedTileColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
                         selectedColor: Theme.of(context).colorScheme.primary,
-                        leading: Icon(
-                          selected == destination
-                              ? destination.selectedIcon
-                              : destination.icon,
-                        ),
+                        leading: Icon(selected == destination ? destination.selectedIcon : destination.icon),
                         title: Text(
                           destination.localizedLabel(context.tr),
-                          style: TextStyle(
-                            fontWeight: selected == destination
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                          ),
+                          style: TextStyle(fontWeight: selected == destination ? FontWeight.w700 : FontWeight.w500),
                         ),
                         onTap: () {
                           Navigator.pop(context);

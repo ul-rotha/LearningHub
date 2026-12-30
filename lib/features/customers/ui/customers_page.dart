@@ -5,13 +5,13 @@ import '../../../core/layout/app_breakpoints.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/pos_theme.dart';
 import '../../../core/utils/debouncer.dart';
+import '../../../core/widgets/add_button.dart';
 import '../../../core/widgets/error_view.dart';
-import '../data/sample_customers.dart';
+import '../../../core/widgets/skeleton_box.dart';
 import '../logic/customer_providers.dart';
 import '../models/customer.dart';
 import 'widgets/customer_delete_dialog.dart';
 import 'widgets/customer_form_dialog.dart';
-import 'widgets/customer_list_skeleton.dart';
 
 /// Pure UI screen for managing customers (Create, Read, Update, Delete).
 ///
@@ -48,9 +48,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
     if (!confirmed || !mounted) return;
 
     setState(() => _deletingCustomerId = customer.id);
-    final error = await ref
-        .read(customerListProvider.notifier)
-        .deleteCustomer(customer.id);
+    final error = await ref.read(customerListProvider.notifier).deleteCustomer(customer.id);
     if (!mounted) return;
 
     setState(() => _deletingCustomerId = null);
@@ -60,9 +58,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
   @override
   Widget build(BuildContext context) {
     final customersAsync = ref.watch(filteredCustomerListProvider);
-    final selectedTier = ref.watch(customerTierFilterProvider);
-    final isWide =
-        MediaQuery.sizeOf(context).width >= AppBreakpoints.posSplitView;
+    final isWide = MediaQuery.sizeOf(context).width >= AppBreakpoints.posSplitView;
 
     return Padding(
       padding: const EdgeInsets.all(16),
@@ -78,22 +74,13 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
                   onChanged: (value) {
                     setState(() {});
                     _searchDebouncer.run(() {
-                      ref
-                          .read(customerSearchQueryProvider.notifier)
-                          .update(value);
+                      ref.read(customerSearchQueryProvider.notifier).update(value);
                     });
                   },
                   decoration: InputDecoration(
                     hintText: context.tr.searchCustomersHint,
-                    hintStyle: const TextStyle(
-                      color: PosTheme.muted,
-                      fontSize: 14,
-                    ),
-                    prefixIcon: const Icon(
-                      Icons.search_rounded,
-                      color: PosTheme.muted,
-                      size: 20,
-                    ),
+                    hintStyle: const TextStyle(color: PosTheme.muted, fontSize: 14),
+                    prefixIcon: const Icon(Icons.search_rounded, color: PosTheme.muted, size: 20),
                     suffixIcon: _searchController.text.isEmpty
                         ? null
                         : IconButton(
@@ -101,19 +88,14 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
                             onPressed: () {
                               _searchDebouncer.cancel();
                               _searchController.clear();
-                              ref
-                                  .read(customerSearchQueryProvider.notifier)
-                                  .clear();
+                              ref.read(customerSearchQueryProvider.notifier).clear();
                               setState(() {});
                             },
                             icon: const Icon(Icons.close_rounded, size: 18),
                           ),
                     filled: true,
                     fillColor: Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: const BorderSide(color: PosTheme.line),
@@ -128,87 +110,19 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
               const SizedBox(width: 8),
               IconButton(
                 tooltip: 'Refresh customers',
-                onPressed: customersAsync.isLoading
-                    ? null
-                    : () => ref.read(customerListProvider.notifier).refresh(),
+                onPressed: customersAsync.isLoading ? null : () => ref.read(customerListProvider.notifier).refresh(),
                 style: IconButton.styleFrom(
                   backgroundColor: Colors.white,
                   side: const BorderSide(color: PosTheme.line),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 icon: customersAsync.isLoading
-                    ? SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                      )
+                    ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Theme.of(context).colorScheme.primary))
                     : const Icon(Icons.refresh_rounded, color: PosTheme.ink),
               ),
               const SizedBox(width: 8),
-              FilledButton.icon(
-                onPressed: _openCreateDialog,
-                style: FilledButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.primary,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                icon: const Icon(Icons.person_add_rounded, size: 19),
-                label: Text(
-                  isWide ? context.tr.addCustomer : context.tr.addShort,
-                ),
-              ),
+              AddButton(onPressed: _openCreateDialog, label: 'Add', icon: Icons.person_add_rounded),
             ],
-          ),
-          const SizedBox(height: 12),
-          // Tier filter chips
-          SizedBox(
-            height: 36,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: [kAllCustomerTier, ...kCustomerTiers].length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                final tier = [kAllCustomerTier, ...kCustomerTiers][index];
-                final isSelected = tier == selectedTier;
-                return ChoiceChip(
-                  label: Text(
-                    tier == kAllCustomerTier
-                        ? context.tr.allCategory
-                        : tier,
-                  ),
-                  selected: isSelected,
-                  showCheckmark: false,
-                  onSelected: (_) => ref
-                      .read(customerTierFilterProvider.notifier)
-                      .select(tier),
-                  labelStyle: TextStyle(
-                    color: isSelected ? Colors.white : PosTheme.ink,
-                    fontSize: 13,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                  ),
-                  selectedColor: Theme.of(context).colorScheme.primary,
-                  backgroundColor: Colors.white,
-                  side: BorderSide(
-                    color: isSelected
-                        ? Theme.of(context).colorScheme.primary
-                        : PosTheme.line,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                );
-              },
-            ),
           ),
           const SizedBox(height: 14),
           // Customer list / table with real-world async states
@@ -216,7 +130,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
             child: customersAsync.when(
               skipLoadingOnRefresh: false,
               skipLoadingOnReload: false,
-              loading: () => CustomerListSkeleton(isWide: isWide),
+              loading: () => const LineListSkeleton(),
               error: (error, _) => ErrorView(
                 title: context.tr.failedToLoadCustomers,
                 message: error.toString(),
@@ -226,18 +140,8 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
               data: (customers) => customers.isEmpty
                   ? const _EmptyCustomersView()
                   : isWide
-                  ? _CustomersTableView(
-                      customers: customers,
-                      deletingCustomerId: _deletingCustomerId,
-                      onEdit: _openEditDialog,
-                      onDelete: _confirmDelete,
-                    )
-                  : _CustomersCardListView(
-                      customers: customers,
-                      deletingCustomerId: _deletingCustomerId,
-                      onEdit: _openEditDialog,
-                      onDelete: _confirmDelete,
-                    ),
+                  ? _CustomersTableView(customers: customers, deletingCustomerId: _deletingCustomerId, onEdit: _openEditDialog, onDelete: _confirmDelete)
+                  : _CustomersCardListView(customers: customers, deletingCustomerId: _deletingCustomerId, onEdit: _openEditDialog, onDelete: _confirmDelete),
             ),
           ),
         ],
@@ -247,12 +151,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
 }
 
 class _CustomersTableView extends StatelessWidget {
-  const _CustomersTableView({
-    required this.customers,
-    required this.deletingCustomerId,
-    required this.onEdit,
-    required this.onDelete,
-  });
+  const _CustomersTableView({required this.customers, required this.deletingCustomerId, required this.onEdit, required this.onDelete});
 
   final List<Customer> customers;
   final String? deletingCustomerId;
@@ -281,10 +180,7 @@ class _CustomersTableView extends StatelessWidget {
                 DataColumn(label: Text(context.tr.phone)),
                 DataColumn(label: Text(context.tr.email)),
                 DataColumn(label: Text(context.tr.tier)),
-                DataColumn(
-                  label: Text(context.tr.loyaltyPoints),
-                  numeric: true,
-                ),
+                DataColumn(label: Text(context.tr.loyaltyPoints), numeric: true),
                 DataColumn(label: Text(context.tr.actions)),
               ],
               rows: [
@@ -299,67 +195,30 @@ class _CustomersTableView extends StatelessWidget {
                             const SizedBox(width: 10),
                             Text(
                               customer.name,
-                              style: const TextStyle(
-                                color: PosTheme.ink,
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: const TextStyle(color: PosTheme.ink, fontWeight: FontWeight.w600),
                             ),
                           ],
                         ),
                       ),
-                      DataCell(
-                        Text(
-                          customer.phone,
-                          style: const TextStyle(color: PosTheme.muted),
-                        ),
-                      ),
-                      DataCell(
-                        Text(
-                          customer.email.isEmpty ? '—' : customer.email,
-                          style: const TextStyle(color: PosTheme.muted),
-                        ),
-                      ),
+                      DataCell(Text(customer.phone, style: const TextStyle(color: PosTheme.muted))),
+                      DataCell(Text(customer.email.isEmpty ? '—' : customer.email, style: const TextStyle(color: PosTheme.muted))),
                       DataCell(_TierPill(customer: customer)),
-                      DataCell(
-                        Text(
-                          '${customer.points}',
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ),
+                      DataCell(Text('${customer.points}', style: const TextStyle(fontWeight: FontWeight.w600))),
                       DataCell(
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             IconButton(
                               tooltip: 'Edit ${customer.name}',
-                              onPressed: deletingCustomerId == customer.id
-                                  ? null
-                                  : () => onEdit(customer),
-                              icon: Icon(
-                                Icons.edit_outlined,
-                                size: 19,
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
+                              onPressed: deletingCustomerId == customer.id ? null : () => onEdit(customer),
+                              icon: Icon(Icons.edit_outlined, size: 19, color: Theme.of(context).colorScheme.primary),
                             ),
                             IconButton(
                               tooltip: 'Delete ${customer.name}',
-                              onPressed: deletingCustomerId == customer.id
-                                  ? null
-                                  : () => onDelete(customer),
+                              onPressed: deletingCustomerId == customer.id ? null : () => onDelete(customer),
                               icon: deletingCustomerId == customer.id
-                                  ? const SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Color(0xFFDC2626),
-                                      ),
-                                    )
-                                  : const Icon(
-                                      Icons.delete_outline_rounded,
-                                      size: 19,
-                                      color: Color(0xFFDC2626),
-                                    ),
+                                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFDC2626)))
+                                  : const Icon(Icons.delete_outline_rounded, size: 19, color: Color(0xFFDC2626)),
                             ),
                           ],
                         ),
@@ -376,12 +235,7 @@ class _CustomersTableView extends StatelessWidget {
 }
 
 class _CustomersCardListView extends StatelessWidget {
-  const _CustomersCardListView({
-    required this.customers,
-    required this.deletingCustomerId,
-    required this.onEdit,
-    required this.onDelete,
-  });
+  const _CustomersCardListView({required this.customers, required this.deletingCustomerId, required this.onEdit, required this.onDelete});
 
   final List<Customer> customers;
   final String? deletingCustomerId;
@@ -414,21 +268,14 @@ class _CustomersCardListView extends StatelessWidget {
                       customer.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: PosTheme.ink,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: const TextStyle(color: PosTheme.ink, fontSize: 14, fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       '${customer.phone}${customer.email.isEmpty ? '' : ' • ${customer.email}'}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: PosTheme.muted,
-                        fontSize: 12,
-                      ),
+                      style: const TextStyle(color: PosTheme.muted, fontSize: 12),
                     ),
                     const SizedBox(height: 6),
                     Row(
@@ -437,11 +284,7 @@ class _CustomersCardListView extends StatelessWidget {
                         const SizedBox(width: 10),
                         Text(
                           '${customer.points} pts',
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.primary,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12,
-                          ),
+                          style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700, fontSize: 12),
                         ),
                       ],
                     ),
@@ -450,34 +293,15 @@ class _CustomersCardListView extends StatelessWidget {
               ),
               IconButton(
                 tooltip: 'Edit ${customer.name}',
-                onPressed: deletingCustomerId == customer.id
-                    ? null
-                    : () => onEdit(customer),
-                icon: Icon(
-                  Icons.edit_outlined,
-                  size: 19,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
+                onPressed: deletingCustomerId == customer.id ? null : () => onEdit(customer),
+                icon: Icon(Icons.edit_outlined, size: 19, color: Theme.of(context).colorScheme.primary),
               ),
               IconButton(
                 tooltip: 'Delete ${customer.name}',
-                onPressed: deletingCustomerId == customer.id
-                    ? null
-                    : () => onDelete(customer),
+                onPressed: deletingCustomerId == customer.id ? null : () => onDelete(customer),
                 icon: deletingCustomerId == customer.id
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Color(0xFFDC2626),
-                        ),
-                      )
-                    : const Icon(
-                        Icons.delete_outline_rounded,
-                        size: 19,
-                        color: Color(0xFFDC2626),
-                      ),
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFDC2626)))
+                    : const Icon(Icons.delete_outline_rounded, size: 19, color: Color(0xFFDC2626)),
               ),
             ],
           ),
@@ -499,18 +323,11 @@ class _CustomerAvatar extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        shape: BoxShape.circle,
-      ),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.14), shape: BoxShape.circle),
       alignment: Alignment.center,
       child: Text(
         customer.initials,
-        style: TextStyle(
-          color: color,
-          fontSize: size * 0.38,
-          fontWeight: FontWeight.w700,
-        ),
+        style: TextStyle(color: color, fontSize: size * 0.38, fontWeight: FontWeight.w700),
       ),
     );
   }
@@ -526,10 +343,7 @@ class _TierPill extends StatelessWidget {
     final color = customer.tierColor;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-      ),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
       child: Text(
         customer.tier,
         style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600),
@@ -547,25 +361,14 @@ class _EmptyCustomersView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            Icons.people_outline_rounded,
-            size: 42,
-            color: PosTheme.muted,
-          ),
+          const Icon(Icons.people_outline_rounded, size: 42, color: PosTheme.muted),
           const SizedBox(height: 12),
           Text(
             context.tr.noCustomersFound,
-            style: const TextStyle(
-              color: PosTheme.ink,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
+            style: const TextStyle(color: PosTheme.ink, fontSize: 16, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 4),
-          Text(
-            context.tr.tryAnotherCustomerKeyword,
-            style: const TextStyle(color: PosTheme.muted, fontSize: 13),
-          ),
+          Text(context.tr.tryAnotherCustomerKeyword, style: const TextStyle(color: PosTheme.muted, fontSize: 13)),
         ],
       ),
     );
