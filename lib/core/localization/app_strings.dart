@@ -32,6 +32,7 @@ class AppStrings {
   String get inventory => _t(en: 'Inventory', km: 'ស្តុកទំនិញ', zh: '库存商品');
   String get customers => _t(en: 'Customers', km: 'អតិថិជន', zh: '客户');
   String get reports => _t(en: 'Reports', km: 'របាយការណ៍', zh: '报表');
+  String get tables => _t(en: 'Tables', km: 'តុ', zh: '桌子');
   String get settings => _t(en: 'Settings', km: 'ការកំណត់', zh: '设置');
 
   // Shell & Common
@@ -217,6 +218,58 @@ class AppStrings {
     zh: '请输入 0 或更大的数字。',
   );
 
+  // Tables CRUD
+  String get searchTablesHint => _t(
+    en: 'Search tables by name...',
+    km: 'ស្វែងរកតុតាមឈ្មោះ...',
+    zh: '按桌号搜索...',
+  );
+  String get failedToLoadTables => _t(
+    en: 'Failed to load tables',
+    km: 'មិនអាចផ្ទុកតុបានទេ',
+    zh: '加载桌子失败',
+  );
+  String get addTable =>
+      _t(en: 'Add Table', km: 'បន្ថែមតុ', zh: '添加桌子');
+  String get editTable =>
+      _t(en: 'Edit Table', km: 'កែប្រែតុ', zh: '编辑桌子');
+  String get deleteTable =>
+      _t(en: 'Delete Table', km: 'លុបតុ', zh: '删除桌子');
+  String get createTable =>
+      _t(en: 'Create Table', km: 'បង្កើតតុ', zh: '创建桌子');
+  String get tableName =>
+      _t(en: 'Table name', km: 'ឈ្មោះតុ', zh: '桌子名称');
+  String get tableSeats =>
+      _t(en: 'Seats', km: 'ចំនួនអង្វរា', zh: '座位数');
+  String get tableStatus =>
+      _t(en: 'Status', km: 'ស្ថានភាព', zh: '状态');
+  String get activeStatus =>
+      _t(en: 'Active', km: 'បើក', zh: '启用');
+  String get inactiveStatus =>
+      _t(en: 'Inactive', km: 'បិទ', zh: '禁用');
+  String get noTablesFound =>
+      _t(en: 'No tables found', km: 'រកមិនឃើញតុទេ', zh: '未找到桌子');
+  String get tryAnotherTableKeyword => _t(
+    en: 'Try another keyword.',
+    km: 'សូមសាកល្បងពាក្យផ្សេង។',
+    zh: '请尝试其他关键词。',
+  );
+  String deleteTableMessage(String name, int seats) => _t(
+    en: 'Are you sure you want to delete "$name" ($seats seats)?',
+    km: 'តើអ្នកប្រាកដជាចង់លុប "$name" ($seats អង្វរា) មែនទេ?',
+    zh: '确定要删除 "$name"（$seats 个座位）吗？',
+  );
+  String get enterTableName => _t(
+    en: 'Enter a table name.',
+    km: 'សូមបញ្ចូលឈ្មោះតុ។',
+    zh: '请输入桌子名称。',
+  );
+  String get enterValidSeats => _t(
+    en: 'Enter 1 to 12 seats.',
+    km: 'សូមបញ្ចូល ១ ដល់ ១២ អង្វរា។',
+    zh: '请输入 1 到 12 个座位。',
+  );
+
   // Settings
   String get appearance => _t(en: 'Appearance', km: 'រូបរាង', zh: '外观');
   String get appearanceSubtitle => _t(
@@ -244,6 +297,11 @@ class AppStrings {
   );
   String columnsCountLabel(int count) =>
       _t(en: '$count Columns', km: '$count ជួរឈរ', zh: '$count 列');
+  String get tableManagement => _t(en: 'Table Management', km: 'គ្រប់គ្រងតុ', zh: '桌台管理');
+  String get tableManagementSubtitle =>
+      _t(en: 'Enable table management and POS table layout.', km: 'បើកគ្រប់គ្រងតុ និងប្លង់ POS។', zh: '启用桌台管理及 POS 布局。');
+  String get tableManagementEnabled => _t(en: 'Enabled', km: 'បើក', zh: '已启用');
+  String get tableManagementDisabled => _t(en: 'Disabled', km: 'បិទ', zh: '已禁用');
 }
 
 extension AppStringsContext on BuildContext {

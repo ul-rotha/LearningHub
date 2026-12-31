@@ -39,6 +39,13 @@ enum AppDestination {
     icon: Icons.bar_chart_outlined,
     selectedIcon: Icons.bar_chart_rounded,
   ),
+  tables(
+    path: '/tables',
+    label: 'Tables',
+    shortLabel: 'Tables',
+    icon: Icons.table_restaurant_outlined,
+    selectedIcon: Icons.table_restaurant_rounded,
+  ),
   settings(
     path: '/settings',
     label: 'Settings',
@@ -69,6 +76,7 @@ enum AppDestination {
       AppDestination.inventory => tr.inventory,
       AppDestination.customers => tr.customers,
       AppDestination.reports => tr.reports,
+      AppDestination.tables => tr.tables,
       AppDestination.settings => tr.settings,
     };
   }

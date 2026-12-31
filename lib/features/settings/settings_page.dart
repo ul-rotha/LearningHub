@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/layout/catalog_columns_provider.dart';
 import '../../core/localization/app_language.dart';
+import '../../core/settings/table_management_provider.dart';
 import '../../core/localization/app_strings.dart';
 import '../../core/localization/locale_provider.dart';
 import '../../core/theme/pos_theme.dart';
@@ -137,6 +138,28 @@ class SettingsPage extends ConsumerWidget {
                   },
                 ),
               ),
+              const SizedBox(height: 16),
+
+              // 4. Table Management
+              _SettingsSectionCard(
+                icon: Icons.table_restaurant_rounded,
+                title: tr.tableManagement,
+                subtitle: tr.tableManagementSubtitle,
+                child: Consumer(
+                  builder: (context, ref, _) {
+                    final enabled = ref.watch(tableManagementEnabledProvider);
+                    return Material(
+                      color: Colors.transparent,
+                      child: SwitchListTile(
+                        value: enabled,
+                        title: Text(enabled ? tr.tableManagementEnabled : tr.tableManagementDisabled),
+                        onChanged: (v) => ref.read(tableManagementEnabledProvider.notifier).setEnabled(v),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 16),
             ],
           ),
         ),

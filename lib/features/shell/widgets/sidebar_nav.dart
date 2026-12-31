@@ -12,18 +12,24 @@ class SidebarNav extends StatelessWidget {
     required this.selected,
     required this.onSelect,
     required this.extended,
+    required this.showTables,
     this.onToggleExtended,
   });
 
   final AppDestination selected;
   final ValueChanged<AppDestination> onSelect;
   final bool extended;
+  final bool showTables;
   final VoidCallback? onToggleExtended;
 
   static const double _expandedWidth = 240.0;
 
   @override
   Widget build(BuildContext context) {
+    final destinations = AppDestination.values
+        .where((d) => d != AppDestination.tables || showTables)
+        .toList();
+
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
@@ -52,7 +58,7 @@ class SidebarNav extends StatelessWidget {
                     child: ListView(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       children: [
-                        for (final destination in AppDestination.values) ...[
+                        for (final destination in destinations) ...[
                           _SidebarItem(
                             destination: destination,
                             selected: selected == destination,

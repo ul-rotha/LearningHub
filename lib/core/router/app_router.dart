@@ -1,7 +1,13 @@
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/customers/ui/customer_form_page.dart';
 import '../../features/customers/ui/customers_page.dart';
 import '../../features/pos/pos_page.dart';
+import '../../features/tables/ui/tables_page.dart';
+import '../../features/pos/models/product.dart';
+import '../../features/customers/models/customer.dart';
+import '../../features/products/ui/product_form_page.dart';
 import '../../features/products/ui/products_page.dart';
 import '../../features/settings/settings_page.dart';
 import '../../features/shell/models/nav_destination.dart';
@@ -36,13 +42,58 @@ final GoRouter appRouter = GoRouter(
         ),
         GoRoute(
           path: AppDestination.inventory.path,
+          name: 'products',
           pageBuilder: (context, state) =>
               const NoTransitionPage(child: ProductsPage()),
+          routes: [
+            GoRoute(
+              path: 'new',
+              name: 'product-new',
+              pageBuilder: (context, state) => CustomTransitionPage(
+                child: const ProductFormPage(),
+                transitionsBuilder:
+                    (context, animation, secondaryAnimation, child) =>
+                        FadeTransition(opacity: animation, child: child),
+              ),
+            ),
+            GoRoute(
+              path: ':id/edit',
+              name: 'product-edit',
+              pageBuilder: (context, state) => CustomTransitionPage(
+                child: ProductFormPage(existing: state.extra as Product?),
+                transitionsBuilder:
+                    (context, animation, secondaryAnimation, child) =>
+                        FadeTransition(opacity: animation, child: child),
+              ),
+            ),
+          ],
         ),
         GoRoute(
           path: AppDestination.customers.path,
           pageBuilder: (context, state) =>
               const NoTransitionPage(child: CustomersPage()),
+          routes: [
+            GoRoute(
+              path: 'new',
+              name: 'customer-new',
+              pageBuilder: (context, state) => CustomTransitionPage(
+                child: const CustomerFormPage(),
+                transitionsBuilder:
+                    (context, animation, secondaryAnimation, child) =>
+                        FadeTransition(opacity: animation, child: child),
+              ),
+            ),
+            GoRoute(
+              path: ':id/edit',
+              name: 'customer-edit',
+              pageBuilder: (context, state) => CustomTransitionPage(
+                child: CustomerFormPage(existing: state.extra as Customer?),
+                transitionsBuilder:
+                    (context, animation, secondaryAnimation, child) =>
+                        FadeTransition(opacity: animation, child: child),
+              ),
+            ),
+          ],
         ),
         GoRoute(
           path: AppDestination.reports.path,
@@ -54,6 +105,11 @@ final GoRouter appRouter = GoRouter(
               onOpenPos: () => context.go(AppDestination.pos.path),
             ),
           ),
+        ),
+        GoRoute(
+          path: AppDestination.tables.path,
+          pageBuilder: (context, state) =>
+              const NoTransitionPage(child: TablesPage()),
         ),
         GoRoute(
           path: AppDestination.settings.path,

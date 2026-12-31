@@ -8,6 +8,7 @@ import '../../../core/utils/debouncer.dart';
 import '../data/sample_products.dart';
 import '../models/product.dart';
 import '../providers/pos_providers.dart';
+import 'product_grid_item.dart';
 
 /// Displays searchable, category-filtered product catalog grid.
 class ProductCatalogPanel extends ConsumerStatefulWidget {
@@ -147,7 +148,10 @@ class _ProductCatalogPanelState extends ConsumerState<ProductCatalogPanel> {
                           itemCount: products.length,
                           itemBuilder: (context, index) {
                             final product = products[index];
-                            return _ProductCard(product: product, onTap: () => widget.onAddProduct(product));
+                            return ProductGridItem(
+                              product: product,
+                              onTap: () => widget.onAddProduct(product),
+                            );
                           },
                         );
                       },
@@ -157,81 +161,6 @@ class _ProductCatalogPanelState extends ConsumerState<ProductCatalogPanel> {
         );
       },
     );
-  }
-}
-
-class _ProductCard extends StatelessWidget {
-  const _ProductCard({required this.product, required this.onTap});
-
-  final Product product;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
-
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: PosTheme.line),
-          ),
-          padding: const EdgeInsets.all(10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: SizedBox.expand(child: _ProductImage(product: product)),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                product.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: PosTheme.ink, fontSize: 13, fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 3),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  '\$${product.price.toStringAsFixed(2)}',
-                  maxLines: 1,
-                  style: TextStyle(color: primary, fontSize: 14, fontWeight: FontWeight.w700),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ProductImage extends StatelessWidget {
-  const _ProductImage({required this.product});
-
-  final Product product;
-
-  @override
-  Widget build(BuildContext context) {
-    final fallback = Container(
-      color: product.accentColor.withValues(alpha: 0.1),
-      child: Center(child: Icon(product.icon, size: 34, color: product.accentColor)),
-    );
-
-    final url = product.imageUrl?.trim();
-    if (url == null || url.isEmpty) return fallback;
-
-    return Image.network(url, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback);
   }
 }
 

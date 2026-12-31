@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/layout/app_breakpoints.dart';
 import '../../../core/localization/app_strings.dart';
+import '../../../core/settings/table_management_provider.dart';
 import '../../../core/theme/pos_theme.dart';
 import '../../../core/widgets/admin_top_bar.dart';
 import '../../products/logic/product_providers.dart';
@@ -41,9 +42,15 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   Widget build(BuildContext context) {
     final screenType = AppBreakpoints.of(context);
+    final tableManagementEnabled = ref.watch(tableManagementEnabledProvider);
 
     if (screenType == DeviceScreenType.mobile) {
-      return _MobileShell(selected: widget.selected, onSelect: _onSelectDestination, body: widget.child);
+      return _MobileShell(
+        selected: widget.selected,
+        onSelect: _onSelectDestination,
+        body: widget.child,
+        showTables: tableManagementEnabled,
+      );
     }
 
     final defaultExpanded = screenType == DeviceScreenType.desktop;
@@ -61,6 +68,7 @@ class _AppShellState extends ConsumerState<AppShell> {
             selected: widget.selected,
             onSelect: _onSelectDestination,
             extended: extended,
+            showTables: tableManagementEnabled,
             onToggleExtended: () {
               setState(() => _sidebarExpandedOverride = !extended);
             },
@@ -106,14 +114,24 @@ class _AppShellState extends ConsumerState<AppShell> {
 }
 
 class _MobileShell extends StatelessWidget {
-  const _MobileShell({required this.selected, required this.onSelect, required this.body});
+  const _MobileShell({
+    required this.selected,
+    required this.onSelect,
+    required this.body,
+    required this.showTables,
+  });
 
   final AppDestination selected;
   final ValueChanged<AppDestination> onSelect;
   final Widget body;
+  final bool showTables;
 
   @override
   Widget build(BuildContext context) {
+    final destinations = AppDestination.values
+        .where((d) => d != AppDestination.tables || showTables)
+        .toList();
+
     return Scaffold(
       backgroundColor: PosTheme.canvas,
       resizeToAvoidBottomInset: false,
@@ -172,7 +190,7 @@ class _MobileShell extends StatelessWidget {
                 child: ListView(
                   padding: const EdgeInsets.all(12),
                   children: [
-                    for (final destination in AppDestination.values)
+                    for (final destination in destinations)
                       ListTile(
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         selected: selected == destination,

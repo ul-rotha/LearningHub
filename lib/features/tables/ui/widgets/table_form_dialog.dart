@@ -4,42 +4,38 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/pos_theme.dart';
 import '../../../../core/widgets/gentle_dialog.dart';
-import '../../data/sample_customers.dart';
-import '../../logic/customer_providers.dart';
-import '../../models/customer.dart';
-import '../../models/customer_mod.dart';
+import '../../logic/table_providers.dart';
+import '../../models/table_info.dart';
+import '../../models/table_mod.dart';
 
-/// Opens a modal form dialog to create a new customer or edit an [existing] one.
+/// Opens a modal form dialog to create a new table or edit an [existing] one.
 /// Returns `true` when a change was saved successfully.
-Future<bool?> showCustomerFormDialog(
+Future<bool?> showTableFormDialog(
   BuildContext context, {
-  Customer? existing,
+  TableInfo? existing,
 }) {
   return showGentleDialog<bool>(
     context: context,
-    builder: (_) => _CustomerFormDialog(existing: existing),
+    builder: (_) => _TableFormDialog(existing: existing),
   );
 }
 
-class _CustomerFormDialog extends ConsumerStatefulWidget {
-  const _CustomerFormDialog({this.existing});
+class _TableFormDialog extends ConsumerStatefulWidget {
+  const _TableFormDialog({this.existing});
 
-  final Customer? existing;
+  final TableInfo? existing;
 
   @override
-  ConsumerState<_CustomerFormDialog> createState() =>
-      _CustomerFormDialogState();
+  ConsumerState<_TableFormDialog> createState() => _TableFormDialogState();
 }
 
-class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
+class _TableFormDialogState extends ConsumerState<_TableFormDialog> {
   final _formKey = GlobalKey<FormState>();
 
   late final TextEditingController _nameController;
-  late final TextEditingController _phoneController;
-  late final TextEditingController _emailController;
-  late final TextEditingController _pointsController;
+  late final TextEditingController _seatsController;
 
-  late String _tier;
+  late String _status;
   String? _submitError;
   bool _isSaving = false;
 
@@ -48,22 +44,18 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
   @override
   void initState() {
     super.initState();
-    final customer = widget.existing;
-    _nameController = TextEditingController(text: customer?.name ?? '');
-    _phoneController = TextEditingController(text: customer?.phone ?? '');
-    _emailController = TextEditingController(text: customer?.email ?? '');
-    _pointsController = TextEditingController(
-      text: customer != null ? '${customer.points}' : '0',
+    final table = widget.existing;
+    _nameController = TextEditingController(text: table?.name ?? '');
+    _seatsController = TextEditingController(
+      text: table != null ? '${table.seats}' : '4',
     );
-    _tier = customer?.tier ?? kCustomerTiers.first;
+    _status = table?.status ?? kTableStatusActive;
   }
 
   @override
   void dispose() {
     _nameController.dispose();
-    _phoneController.dispose();
-    _emailController.dispose();
-    _pointsController.dispose();
+    _seatsController.dispose();
     super.dispose();
   }
 
@@ -76,18 +68,16 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
       _submitError = null;
     });
 
-    final mod = CustomerMod(
+    final mod = TableMod(
       name: _nameController.text,
-      phone: _phoneController.text,
-      email: _emailController.text,
-      tier: _tier,
-      points: int.parse(_pointsController.text.trim()),
+      seats: int.parse(_seatsController.text.trim()),
+      status: _status,
     );
 
-    final notifier = ref.read(customerListProvider.notifier);
+    final notifier = ref.read(tableListProvider.notifier);
     final error = _isEditing
-        ? await notifier.updateCustomer(widget.existing!.id, mod)
-        : await notifier.createCustomer(mod);
+        ? await notifier.updateTable(widget.existing!.id, mod)
+        : await notifier.createTable(mod);
 
     if (!mounted) return;
 
@@ -109,7 +99,7 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       title: Text(
-        _isEditing ? context.tr.editCustomer : context.tr.addCustomer,
+        _isEditing ? context.tr.editTable : context.tr.addTable,
         style: const TextStyle(
           color: PosTheme.ink,
           fontSize: 18,
@@ -147,12 +137,13 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
                   controller: _nameController,
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
-                    labelText: context.tr.customerName,
+                    labelText: context.tr.tableName,
+                    hintText: 'T09',
                     border: const OutlineInputBorder(),
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return context.tr.enterCustomerName;
+                      return context.tr.enterTableName;
                     }
                     return null;
                   },
@@ -161,18 +152,19 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
                 Row(
                   children: [
                     Expanded(
+                      flex: 2,
                       child: TextFormField(
-                        controller: _phoneController,
-                        keyboardType: TextInputType.phone,
+                        controller: _seatsController,
+                        keyboardType: TextInputType.number,
                         textInputAction: TextInputAction.next,
                         decoration: InputDecoration(
-                          labelText: context.tr.phone,
-                          hintText: '+855 12 345 678',
+                          labelText: context.tr.tableSeats,
                           border: const OutlineInputBorder(),
                         ),
                         validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return context.tr.enterPhone;
+                          final parsed = int.tryParse(value?.trim() ?? '');
+                          if (parsed == null || parsed < 1 || parsed > 12) {
+                            return context.tr.enterValidSeats;
                           }
                           return null;
                         },
@@ -181,70 +173,26 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: DropdownButtonFormField<String>(
-                        initialValue: _tier,
+                        initialValue: _status,
                         isExpanded: true,
                         decoration: InputDecoration(
-                          labelText: context.tr.tier,
+                          labelText: context.tr.tableStatus,
                           border: const OutlineInputBorder(),
                         ),
                         items: [
-                          for (final tier in kCustomerTiers)
+                          for (final status in kTableStatuses)
                             DropdownMenuItem(
-                              value: tier,
+                              value: status,
                               child: Text(
-                                tier,
+                                tableStatusLabel(status, context.tr),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
                         ],
                         onChanged: (value) {
                           if (value != null) {
-                            setState(() => _tier = value);
+                            setState(() => _status = value);
                           }
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 2,
-                      child: TextFormField(
-                        controller: _emailController,
-                        keyboardType: TextInputType.emailAddress,
-                        textInputAction: TextInputAction.next,
-                        decoration: InputDecoration(
-                          labelText: context.tr.email,
-                          border: const OutlineInputBorder(),
-                        ),
-                        validator: (value) {
-                          final email = value?.trim() ?? '';
-                          if (email.isEmpty) return null;
-                          final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-                          if (!emailRegex.hasMatch(email)) {
-                            return context.tr.enterValidEmail;
-                          }
-                          return null;
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _pointsController,
-                        keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                          labelText: context.tr.loyaltyPoints,
-                          border: const OutlineInputBorder(),
-                        ),
-                        validator: (value) {
-                          final parsed = int.tryParse(value?.trim() ?? '');
-                          if (parsed == null || parsed < 0) {
-                            return context.tr.enterValidPoints;
-                          }
-                          return null;
                         },
                       ),
                     ),
@@ -280,7 +228,7 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
               : Text(
                   _isEditing
                       ? context.tr.saveChanges
-                      : context.tr.createCustomer,
+                      : context.tr.createTable,
                 ),
         ),
       ],

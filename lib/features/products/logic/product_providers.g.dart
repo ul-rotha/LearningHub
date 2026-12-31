@@ -39,7 +39,7 @@ final class ProductListProvider
   ProductList create() => ProductList();
 }
 
-String _$productListHash() => r'6b92ac6ff7b946e390adf4a49ed38a8f6768fe31';
+String _$productListHash() => r'561f7c212d93f74f9c4879563e7fa427db5c064b';
 
 /// Async product list backed by [ProductFakeApi].
 /// Supports real-world loading, error, refresh, and CRUD states.
@@ -279,7 +279,7 @@ final class ProductPagedListProvider
   ProductPagedList create() => ProductPagedList();
 }
 
-String _$productPagedListHash() => r'be8b56f4fded5b87bc536b9e19b0e30b1942c761';
+String _$productPagedListHash() => r'4b6a6e138ef80f7293d2cad9b043f8689a7a1689';
 
 /// Paginated product list for the Products page, backed by
 /// [ProductFakeApi.getProductsPage].

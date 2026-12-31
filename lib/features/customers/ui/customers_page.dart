@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/layout/app_breakpoints.dart';
@@ -11,7 +12,6 @@ import '../../../core/widgets/skeleton_box.dart';
 import '../logic/customer_providers.dart';
 import '../models/customer.dart';
 import 'widgets/customer_delete_dialog.dart';
-import 'widgets/customer_form_dialog.dart';
 
 /// Pure UI screen for managing customers (Create, Read, Update, Delete).
 ///
@@ -35,12 +35,21 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
     super.dispose();
   }
 
-  Future<void> _openCreateDialog() async {
-    await showCustomerFormDialog(context);
+  Future<void> _openCreatePage() async {
+    final saved = await context.push<bool>('/customers/new');
+    if (saved == true && mounted) {
+      ref.read(customerListProvider.notifier).refresh();
+    }
   }
 
-  Future<void> _openEditDialog(Customer customer) async {
-    await showCustomerFormDialog(context, existing: customer);
+  Future<void> _openEditPage(Customer customer) async {
+    final saved = await context.push<bool>(
+      '/customers/${customer.id}/edit',
+      extra: customer,
+    );
+    if (saved == true && mounted) {
+      ref.read(customerListProvider.notifier).refresh();
+    }
   }
 
   Future<void> _confirmDelete(Customer customer) async {
@@ -121,7 +130,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
                     : const Icon(Icons.refresh_rounded, color: PosTheme.ink),
               ),
               const SizedBox(width: 8),
-              AddButton(onPressed: _openCreateDialog, label: 'Add', icon: Icons.person_add_rounded),
+              AddButton(onPressed: _openCreatePage, label: 'Add', icon: Icons.person_add_rounded),
             ],
           ),
           const SizedBox(height: 14),
@@ -140,8 +149,8 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
               data: (customers) => customers.isEmpty
                   ? const _EmptyCustomersView()
                   : isWide
-                  ? _CustomersTableView(customers: customers, deletingCustomerId: _deletingCustomerId, onEdit: _openEditDialog, onDelete: _confirmDelete)
-                  : _CustomersCardListView(customers: customers, deletingCustomerId: _deletingCustomerId, onEdit: _openEditDialog, onDelete: _confirmDelete),
+                  ? _CustomersTableView(customers: customers, deletingCustomerId: _deletingCustomerId, onEdit: _openEditPage, onDelete: _confirmDelete)
+                  : _CustomersCardListView(customers: customers, deletingCustomerId: _deletingCustomerId, onEdit: _openEditPage, onDelete: _confirmDelete),
             ),
           ),
         ],

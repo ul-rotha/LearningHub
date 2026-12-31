@@ -11,6 +11,7 @@ class AppPreferences {
   static const _themeColorKey = 'settings.theme_color';
   static const _languageKey = 'settings.language';
   static const _catalogColumnsKey = 'settings.catalog_columns';
+  static const _tableManagementKey = 'settings.table_management';
 
   static SharedPreferences? _prefs;
 
@@ -53,5 +54,14 @@ class AppPreferences {
 
   static Future<void> setCatalogColumns(CatalogColumnsOption option) async {
     await _prefs?.setString(_catalogColumnsKey, option.name);
+  }
+
+  // Table management (enable/disable)
+  static bool get tableManagementEnabled {
+    return _prefs?.getBool(_tableManagementKey) ?? true;
+  }
+
+  static Future<void> setTableManagementEnabled(bool enabled) async {
+    await _prefs?.setBool(_tableManagementKey, enabled);
   }
 }

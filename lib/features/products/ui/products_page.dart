@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/layout/app_breakpoints.dart';
@@ -11,8 +12,6 @@ import '../../../core/widgets/skeleton_box.dart';
 import '../../pos/models/product.dart';
 import '../logic/product_providers.dart';
 import 'widgets/product_delete_dialog.dart';
-import 'widgets/product_form_dialog.dart';
-
 /// Pure UI screen for managing products (Create, Read, Update, Delete).
 ///
 /// All state and mutations live in `lib/features/products/logic/`.
@@ -67,11 +66,19 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
   }
 
   Future<void> _openCreateDialog() async {
-    await showProductFormDialog(context);
+    final saved = await context.push<bool>('/inventory/new');
+    if (saved == true && mounted) {
+      ref.read(productListProvider.notifier).refresh();
+      ref.read(productPagedListProvider.notifier).refresh();
+    }
   }
 
   Future<void> _openEditDialog(Product product) async {
-    await showProductFormDialog(context, existing: product);
+    final saved = await context.push<bool>('/inventory/${product.id}/edit', extra: product);
+    if (saved == true && mounted) {
+      ref.read(productListProvider.notifier).refresh();
+      ref.read(productPagedListProvider.notifier).refresh();
+    }
   }
 
   Future<void> _confirmDelete(Product product) async {

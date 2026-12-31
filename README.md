@@ -13,6 +13,7 @@ cart, payment checkout, and Riverpod-powered product CRUD.
 - Do **not** use abstract repository classes — keep CRUD logic simple and direct inside `@riverpod` notifiers.
 - Do not test the application after changing code.
 - Do not run git commands (commit, push, branch, etc.) unless explicitly requested by the user.
+- Run `flutter analyze` after code changes without asking.
 
 ## Run
 
@@ -50,6 +51,11 @@ production placeholder with your deployed HTTPS API URL before shipping.
   - `logic/product_fake_api.dart` — concrete `ProductFakeApi` simulating REST calls (`GET`, `POST`, `PUT`, `DELETE`) with network latency and HTTP-like `ProductApiException` errors.
   - `logic/product_providers.dart` (+ `.g.dart`) — async `@riverpod` `ProductList` notifier (`AsyncValue<List<Product>>` with loading/error/refresh states), search query, category filter, and derived `filteredProductList`.
   - `ui/products_page.dart` & `ui/widgets/` — responsive product management table/cards with loading spinner, error retry, refresh button, add/edit dialog (with saving spinner), and delete confirmation dialog.
+- `lib/features/tables/` — Table CRUD separated into:
+  - `models/table_info.dart` / `table_mod.dart` — table record and form payload (`name`, `seats`, `status`).
+  - `logic/table_fake_api.dart` — concrete `TableFakeApi` simulating REST calls (`GET`, `POST`, `PUT`, `DELETE`) with latency and `ApiException` errors.
+  - `logic/table_providers.dart` (+ `.g.dart`) — async `@riverpod` `TableList` notifier, search query, and derived `filteredTableList`.
+  - `ui/tables_page.dart` & `ui/widgets/` — responsive table management table/cards with loading spinner, error retry, refresh button, add/edit dialog, and delete confirmation dialog.
 
 Products created, edited, or deleted in **Inventory** update the **Point of
 Sale** catalog immediately because both read from `productListProvider`.
